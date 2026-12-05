@@ -17,5 +17,5 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(httplib)
 
-add_executable(server main.cpp logic.cpp)
+add_executable(server backend/main.cpp backend/logic.cpp)
 target_link_libraries(server PRIVATE nlohmann_json::nlohmann_json httplib::httplib)
