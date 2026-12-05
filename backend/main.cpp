@@ -132,7 +132,7 @@ int main() {
             send_error(res, 400, std::string("Ошибка при отмене заявки: ") + e.what());
         }
         });
-
+svr.set_mount_point("/", "./web");
     // GET /api/export — отдача текущего состояния в виде JSON-файла
     svr.Get("/api/export", [](const httplib::Request&, httplib::Response& res) {
         std::lock_guard<std::mutex> lock(g_state_mutex);
