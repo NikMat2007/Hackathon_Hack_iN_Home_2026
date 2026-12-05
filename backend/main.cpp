@@ -23,7 +23,9 @@ namespace {
         if (as_attachment) {
             res.set_header("Content-Disposition", "attachment; filename=\"result.json\"");
         }
-        res.set_content(payload.dump(2), "application/json; charset=utf-8");
+        res.set_content(
+            payload.dump(2, ' ', false, nlohmann::json::error_handler_t::replace),
+            "application/json; charset=utf-8");
     }
 
     void send_error(httplib::Response& res, int status_code, const std::string& reason) {
@@ -50,13 +52,19 @@ namespace {
 int main() {
     httplib::Server svr;
 
-    // Preflight-запросы для браузера / фронтенда
+    svr.set_mount_point("/", "./web");
+
+    svr.set_exception_handler([](const httplib::Request&, httplib::Response& res, std::exception_ptr) {
+        res.status = 400;
+        res.set_header("Access-Control-Allow-Origin", "*");
+        res.set_content("{\"error\":\"Не удалось обработать запрос\"}", "application/json; charset=utf-8");
+        });
+
     svr.Options(R"(.*)", [](const httplib::Request&, httplib::Response& res) {
         apply_cors(res);
         res.status = 204;
         });
 
-    // POST /api/upload — загрузка JSON, распределение и возврат состояния
     svr.Post("/api/upload", [](const httplib::Request& req, httplib::Response& res) {
         nlohmann::json parsed;
         std::string parse_err;
@@ -67,7 +75,6 @@ int main() {
 
         std::lock_guard<std::mutex> lock(g_state_mutex);
 
-        // Сохраняем прошлое состояние на случай ошибки при загрузке/валидации
         auto prev_orders = orders;
         auto prev_inventory = inventory;
         std::string logic_err;
@@ -90,7 +97,6 @@ int main() {
         }
         });
 
-    // POST /api/cancel — отмена заявки по {"order_id": "..."} и возврат состояния
     svr.Post("/api/cancel", [](const httplib::Request& req, httplib::Response& res) {
         nlohmann::json parsed;
         std::string parse_err;
@@ -132,8 +138,7 @@ int main() {
             send_error(res, 400, std::string("Ошибка при отмене заявки: ") + e.what());
         }
         });
-svr.set_mount_point("/", "./web");
-    // GET /api/export — отдача текущего состояния в виде JSON-файла
+
     svr.Get("/api/export", [](const httplib::Request&, httplib::Response& res) {
         std::lock_guard<std::mutex> lock(g_state_mutex);
         send_json(res, 200, serialize_state(), /*as_attachment=*/true);
