@@ -40,11 +40,7 @@ int require_int(const json& v, const std::string& what) {
     return v.get<int>();
 }
 
-} 
-
-void load_data(const std::string& json_text) {
-    json j = json::parse(json_text, nullptr,false);
-    if (j.is_discarded()) throw std::runtime_error("Некорректный JSON (ошибка синтаксиса)");
+void load_data_impl(const json& j) {
     if (!j.is_object()) throw std::runtime_error("Корень JSON должен быть объектом");
 
     std::map<std::string, int> new_inv;
@@ -84,9 +80,22 @@ void load_data(const std::string& json_text) {
         o.status = "waiting";
         new_orders.push_back(std::move(o));
     }
+
     inventory = std::move(new_inv);
     orders = std::move(new_orders);
     distribute();
+}
+
+}  
+
+bool load_data(const json& data, std::string& error) {
+    try {
+        load_data_impl(data);
+        return true;
+    } catch (const std::exception& e) {
+        error = e.what();
+        return false;
+    }
 }
 
 void distribute() {
@@ -102,26 +111,31 @@ void distribute() {
             int have = (it == inventory.end()) ? 0 : it->second;
             if (have < need) o->deficit.push_back({mat, need - have});
         }
-        if (o->deficit.empty()) { 
+        if (o->deficit.empty()) {
             for (const auto& [mat, need] : o->required_materials) inventory[mat] -= need;
             o->status = "reserved";
         }
     }
 }
 
-void cancel_order(const std::string& id) {
+bool cancel_order(const std::string& id, std::string& error) {
     auto it = std::find_if(orders.begin(), orders.end(), [&](const Order& o) { return o.id == id; });
-    if (it == orders.end()) throw std::runtime_error("Заявка не найдена: " + id);
-    if (it->status != "reserved")
-        throw std::runtime_error("Отменить можно только заявку со статусом reserved: " + id);
-
+    if (it == orders.end()) {
+        error = "Заявка не найдена: " + id;
+        return false;
+    }
+    if (it->status != "reserved") {
+        error = "Отменить можно только заявку со статусом reserved: " + id;
+        return false;
+    }
     for (const auto& [mat, qty] : it->required_materials) inventory[mat] += qty;
     it->status = "cancelled";
     it->deficit.clear();
     distribute();
+    return true;
 }
 
-std::string serialize_state() {
+json serialize_state() {
     std::vector<const Order*> sorted;
     for (const auto& o : orders) sorted.push_back(&o);
     std::stable_sort(sorted.begin(), sorted.end(),
@@ -138,6 +152,6 @@ std::string serialize_state() {
         jo["shortages"] = s;
         out["requests"].push_back(jo);
     }
-    out["free_stock"] = inventory;  
-    return out.dump(2);
+    out["free_stock"] = inventory;
+    return out;
 }
