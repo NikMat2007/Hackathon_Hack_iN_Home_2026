@@ -47,7 +47,7 @@ namespace {
         }
     }
 
-} // namespace
+} 
 
 int main() {
     httplib::Server svr;
@@ -141,7 +141,7 @@ int main() {
 
     svr.Get("/api/export", [](const httplib::Request&, httplib::Response& res) {
         std::lock_guard<std::mutex> lock(g_state_mutex);
-        send_json(res, 200, serialize_state(), /*as_attachment=*/true);
+        send_json(res, 200, serialize_state(),true);
         });
 
     const std::string host = "0.0.0.0";
