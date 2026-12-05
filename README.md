@@ -40,8 +40,8 @@ web/
 
 ### 1. Получить код
 ```
-git clone <ссылка на этот репозиторий>
-cd <папка репозитория>
+git clone https://github.com/NikMat2007/Material_Reservation_for_Installation_Orders.git
+cd Material_Reservation_for_Installation_Orders
 ```
 
 ### 2. Собрать проект
