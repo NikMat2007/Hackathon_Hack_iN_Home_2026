@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Резерв материалов — панель диспетчера</title>
+    <style>
+        :root {
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --text: #18202c;
+            --muted: #5c687a;
+            --border: #dce2ea;
+            --accent: #1d5fd6;
+            --accent-hover: #1549a8;
+            --ok-bg: #e7f6ed;
+            --ok-text: #166534;
+            --warn-bg: #fff6e5;
+            --warn-text: #9a5b00;
+            --cancel-bg: #eef1f5;
+            --cancel-text: #475569;
+            --err-bg: #fdecec;
+            --err-text: #991b1b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.45;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 24px 16px 48px;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button, .file-label {
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.15s ease;
+        }
+
+            button:hover, .file-label:hover {
+                background: #f8fafc;
+            }
+
+            button.primary {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #fff;
+            }
+
+                button.primary:hover {
+                    background: var(--accent-hover);
+                }
+
+            button.danger {
+                background: #fff;
+                border-color: #f3b4b4;
+                color: #b91c1c;
+                padding: 6px 10px;
+                font-size: 13px;
+            }
+
+                button.danger:hover {
+                    background: var(--err-bg);
+                }
+
+            button:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .alert {
+            display: none;
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            border: 1px solid transparent;
+        }
+
+            .alert.error {
+                display: block;
+                background: var(--err-bg);
+                color: var(--err-text);
+                border-color: #f5c2c2;
+            }
+
+            .alert.info {
+                display: block;
+                background: #eaf2ff;
+                color: #164299;
+                border-color: #bfd6ff;
+            }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+        }
+
+            .card h2 {
+                margin: 0 0 12px;
+                font-size: 17px;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+            .badge.reserved {
+                background: var(--ok-bg);
+                color: var(--ok-text);
+            }
+
+            .badge.pending {
+                background: var(--warn-bg);
+                color: var(--warn-text);
+            }
+
+            .badge.cancelled {
+                background: var(--cancel-bg);
+                color: var(--cancel-text);
+            }
+
+        .items-list, .deficit-list {
+            margin: 0;
+            padding-left: 16px;
+        }
+
+        .deficit-text {
+            color: var(--warn-text);
+            font-weight: 500;
+        }
+
+        .stock-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .stock-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+            .stock-item:last-child {
+                border-bottom: none;
+            }
+
+        .empty {
+            color: var(--muted);
+            font-size: 14px;
+            padding: 12px 0;
+        }
+
+        .api-bar {
+            margin-bottom: 14px;
+            font-size: 13px;
+            color: var(--muted);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+            .api-bar input {
+                padding: 6px 10px;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                font-size: 13px;
+                width: 240px;
+            }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Резерв материалов для монтажных заявок</h1>
+                <div class="subtitle">Распределение по приоритету и перераспределение при отмене резерва[cite: 2]</div>
+            </div>
+            <div class="toolbar">
+                <label class="file-label" for="jsonFileInput">Загрузить JSON</label>
+                <input type="file" id="jsonFileInput" accept=".json,application/json" />
+                <button id="exportBtn" class="primary" disabled>Скачать результат (JSON)</button>
+            </div>
+        </header>
+
+        <div class="api-bar">
+            <span>API сервер:</span>
+            <input type="text" id="apiBaseInput" value="http://localhost:8080" />
+        </div>
+
+        <div id="statusBox" class="alert"></div>
+
+        <div class="grid">
+            <section class="card">
+                <h2>Заявки</h2>
+                <div id="ordersContainer" class="empty">Загрузите JSON-файл (например, demo.json), чтобы увидеть расчёт[cite: 2, 3].</div>
+            </section>
+
+            <aside class="card">
+                <h2>Свободные остатки</h2>
+                <div id="stockContainer" class="empty">Нет загруженных остатков.</div>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+    const fileInput = document.getElementById('jsonFileInput');
+    const exportBtn = document.getElementById('exportBtn');
+    const apiBaseInput = document.getElementById('apiBaseInput');
+    const statusBox = document.getElementById('statusBox');
+    const ordersContainer = document.getElementById('ordersContainer');
+    const stockContainer = document.getElementById('stockContainer');
+
+    let currentState = null;
+
+    function getApiBase() {
+      return apiBaseInput.value.trim().replace(/\/+$/, '');
+    }
+
+    function showMessage(type, text) {
+      statusBox.className = `alert ${type}`;
+      statusBox.textContent = text;
+    }
+
+    function clearMessage() {
+      statusBox.className = 'alert';
+      statusBox.textContent = '';
+    }
+
+    function normalizeState(data) {
+      const orders = Array.isArray(data.orders) ? data.orders : [];
+      const stock = data.stock || data.inventory || {};
+      return { orders, stock };
+    }
+
+    function formatMapList(obj, className = 'items-list') {
+      if (!obj) return '<span class="empty">—</span>';
+
+      // Поддержка массива дефицитов [{material, missing}] или объекта {CORD: 2}
+      if (Array.isArray(obj)) {
+        if (obj.length === 0) return '<span class="empty">Нет</span>';
+        const lis = obj
+          .map(item => `<li>${escapeHtml(item.material)}: <b>${escapeHtml(String(item.missing))}</b></li>`)
+          .join('');
+        return `<ul class="${className}">${lis}</ul>`;
+      }
+
+      const entries = Object.entries(obj).filter(([, qty]) => Number(qty) > 0);
+      if (entries.length === 0) return '<span class="empty">—</span>';
+      const lis = entries
+        .map(([mat, qty]) => `<li>${escapeHtml(mat)}: <b>${escapeHtml(String(qty))}</b></li>`)
+        .join('');
+      return `<ul class="${className}">${lis}</ul>`;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function renderState(state) {
+      currentState = state;
+      exportBtn.disabled = false;
+
+      if (!state.orders.length) {
+        ordersContainer.innerHTML = '<div class="empty">Список заявок пуст.</div>';
+      } else {
+        const rows = state.orders.map(order => {
+          const id = order.id ?? '';
+          const priority = order.priority ?? '';
+          const status = (order.status ?? 'pending').toLowerCase();
+          const items = order.items ?? order.required_materials ?? {};
+          const deficit = order.deficit ?? {};
+
+          const statusLabel =
+            status === 'reserved' ? 'Резерв' :
+            status === 'cancelled' ? 'Отменена' : 'Ожидает';
+
+          const deficitHtml = status === 'pending'
+            ? `<div class="deficit-text">${formatMapList(deficit, 'deficit-list')}</div>`
+            : '<span class="empty">—</span>';
+
+          const actionHtml = status === 'reserved'
+            ? `<button class="danger" onclick="cancelOrder('${escapeHtml(String(id))}')">Отменить</button>`
+            : '<span class="empty">—</span>';
+
+          return `
+            <tr>
+              <td><b>${escapeHtml(String(id))}</b></td>
+              <td>${escapeHtml(String(priority))}</td>
+              <td><span class="badge ${escapeHtml(status)}">${escapeHtml(statusLabel)}</span></td>
+              <td>${formatMapList(items, 'items-list')}</td>
+              <td>${deficitHtml}</td>
+              <td>${actionHtml}</td>
+            </tr>
+          `;
+        }).join('');
+
+        ordersContainer.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Приоритет</th>
+                <th>Статус</th>
+                <th>Материалы</th>
+                <th>Дефицит</th>
+                <th>Действие</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      const stockEntries = Object.entries(state.stock);
+      if (!stockEntries.length) {
+        stockContainer.innerHTML = '<div class="empty">Нет данных по остаткам.</div>';
+      } else {
+        stockContainer.innerHTML = `<ul class="stock-list">${
+          stockEntries
+            .map(([mat, qty]) => `
+              <li class="stock-item">
+                <span>${escapeHtml(mat)}</span>
+                <b>${escapeHtml(String(qty))}</b>
+              </li>
+            `)
+            .join('')
+        }</ul>`;
+      }
+    }
+
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      clearMessage();
+      try {
+        const rawText = await file.text();
+        const response = await fetch(`${getApiBase()}/api/upload`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: rawText
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          showMessage('error', data.error || `Ошибка загрузки (HTTP ${response.status}). Предыдущие данные сохранены.`);
+          return;
+        }
+
+        renderState(normalizeState(data));
+        showMessage('info', `Файл «${file.name}» загружен и распределён.`);
+      } catch (err) {
+        showMessage('error', `Не удалось связаться с сервером: ${err.message}`);
+      } finally {
+        fileInput.value = '';
+      }
+    });
+
+    async function cancelOrder(orderId) {
+      clearMessage();
+      try {
+        const response = await fetch(`${getApiBase()}/api/cancel`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ order_id: orderId })
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          showMessage('error', data.error || `Ошибка отмены заявки ${orderId}.`);
+          return;
+        }
+
+        renderState(normalizeState(data));
+        showMessage('info', `Резерв по заявке ${orderId} отменён, остатки перераспределены.`);
+      } catch (err) {
+        showMessage('error', `Ошибка запроса отмены: ${err.message}`);
+      }
+    }
+
+    exportBtn.addEventListener('click', async () => {
+      clearMessage();
+      try {
+        const response = await fetch(`${getApiBase()}/api/export`);
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          showMessage('error', data.error || 'Не удалось выгрузить результат.');
+          return;
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'result.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showMessage('info', 'Файл result.json сохранён.');
+      } catch (err) {
+        showMessage('error', `Ошибка при экспорте: ${err.message}`);
+      }
+    });
+    </script>
+</body>
+</html>
